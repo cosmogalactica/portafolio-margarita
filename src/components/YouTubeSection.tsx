@@ -107,10 +107,9 @@ export const YouTubeSection: React.FC = () => {
                       WebkitUserDrag: 'none',
                     } as React.CSSProperties
                   }
-                  className="w-full h-auto block select-none pointer-events-none transition-transform duration-500 group-hover:scale-[1.01]"
+                  className="w-full h-auto block select-none pointer-events-none"
                   loading="lazy"
                 />
-                <div className="pointer-events-none absolute -top-12 -right-12 w-32 h-32 bg-[#FF007F]/15 blur-[45px] rounded-full z-0" aria-hidden="true" />
               </div>
 
               {/* DIV 2: INFO DEL CANAL (EL DIV COMPLETO ES EL BOTÓN QUE LLEVA A YOUTUBE) */}
@@ -160,10 +159,9 @@ export const YouTubeSection: React.FC = () => {
                       WebkitUserDrag: 'none',
                     } as React.CSSProperties
                   }
-                  className="w-full h-auto block select-none pointer-events-none transition-transform duration-500 group-hover:scale-[1.01]"
+                  className="w-full h-auto block select-none pointer-events-none"
                   loading="lazy"
                 />
-                <div className="pointer-events-none absolute -top-12 -right-12 w-32 h-32 bg-[#FF007F]/15 blur-[45px] rounded-full z-0" aria-hidden="true" />
               </div>
 
               {/* DIV 2: INFO DEL CANAL (EL DIV COMPLETO ES EL BOTÓN QUE LLEVA A YOUTUBE) */}

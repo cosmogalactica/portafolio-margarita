@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 export interface ExpoItem {
   id: string;
@@ -355,6 +356,7 @@ const ExpoGlitchSlide: React.FC<ExpoGlitchSlideProps> = ({
   }, [expoId]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -380,123 +382,129 @@ const ExpoGlitchSlide: React.FC<ExpoGlitchSlideProps> = ({
       }
       className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] group/slide my-3.5 shadow-md select-none flex items-center justify-center"
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil sin halo */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {/* Imagen actual */}
       {images.length > 0 ? (
         <>
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <img
-              src={images[currentIndex]}
-              alt={`${expoTitle} (${currentIndex + 1})`}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover/slide:scale-105 pointer-events-none select-none"
-              loading="lazy"
-              draggable={false}
-              onContextMenu={(e) => e.preventDefault()}
-              onDragStart={(e) => e.preventDefault()}
-              style={
-                {
-                  userSelect: 'none',
-                  WebkitUserDrag: 'none',
-                } as React.CSSProperties
-              }
-              onError={(e) => {
-                const target = e.currentTarget;
-                const currentSrc = target.src;
-                if (currentSrc.includes('expolabmamb')) {
-                  const match = currentSrc.match(/expolabmamb\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/expolabmamb/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/expolabmamb/${filename}`;
+          {(() => {
+            const activeSrc = images[currentIndex];
+            const activeFitClass = getImageFitClass(fitModeMap[activeSrc]);
+            return (
+              <div className="w-full h-full flex items-center justify-center overflow-hidden">
+                <img
+                  src={activeSrc}
+                  alt={`${expoTitle} (${currentIndex + 1})`}
+                  className={`${activeFitClass} pointer-events-none select-none`}
+                  loading="lazy"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
+                  }
+                  onLoad={(e) => {
+                    const mode = detectImageFitMode(e.currentTarget);
+                    setFitModeMap((prev) =>
+                      prev[activeSrc] === mode ? prev : { ...prev, [activeSrc]: mode }
+                    );
+                  }}
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    const currentSrc = target.src;
+                    if (currentSrc.includes('expolabmamb')) {
+                      const match = currentSrc.match(/expolabmamb\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/expolabmamb/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/expolabmamb/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('ovnipapelviajero') || currentSrc.includes('ovnipapeliajero')) {
+                      const numMatch = currentSrc.match(/\d+/);
+                      const num = numMatch ? numMatch[0] : '1';
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/ovnipapeliajero/ovnipapeliajero${num}.webp`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/ovnipapelviajero/ovnipapelviajero${num}.webp`;
+                      }
+                    } else if (currentSrc.includes('entiemporeal')) {
+                      const match = currentSrc.match(/entiemporeal\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/entiemporeal/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/entiemporeal/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('cimakids')) {
+                      const match = currentSrc.match(/cimakids\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/cimakids/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/cimakids/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('bochinchemamb')) {
+                      const match = currentSrc.match(/bochinchemamb\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/bochinchemamb/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bochinchemamb/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('mercadillo')) {
+                      const match = currentSrc.match(/mercadillo\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/mercadillo/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/mercadillo/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('poemaselectro')) {
+                      const match = currentSrc.match(/poemaselectro\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/poemaselectro/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/poemaselectro/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('pongalecari') || currentSrc.includes('volverypongalecari')) {
+                      const numMatch = currentSrc.match(/\d+(?=\.webp)/);
+                      const num = numMatch ? numMatch[0] : '1';
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/pongalecariñoalmonte/volverypongalecariñoalmonte${num}.webp`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/pongalecari%C3%B1oalmonte/volverypongalecari%C3%B1oalmonte${num}.webp`;
+                      }
+                    } else if (currentSrc.includes('volver')) {
+                      const match = currentSrc.match(/volver\d*\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/${filename}`;
+                        }
+                      }
                     }
-                  }
-                } else if (currentSrc.includes('ovnipapelviajero') || currentSrc.includes('ovnipapeliajero')) {
-                  const numMatch = currentSrc.match(/\d+/);
-                  const num = numMatch ? numMatch[0] : '1';
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = `/images/ovnipapeliajero/ovnipapeliajero${num}.webp`;
-                  } else {
-                    target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/ovnipapelviajero/ovnipapelviajero${num}.webp`;
-                  }
-                } else if (currentSrc.includes('entiemporeal')) {
-                  const match = currentSrc.match(/entiemporeal\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/entiemporeal/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/entiemporeal/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('cimakids')) {
-                  const match = currentSrc.match(/cimakids\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/cimakids/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/cimakids/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('bochinchemamb')) {
-                  const match = currentSrc.match(/bochinchemamb\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/bochinchemamb/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bochinchemamb/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('mercadillo')) {
-                  const match = currentSrc.match(/mercadillo\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/mercadillo/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/mercadillo/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('poemaselectro')) {
-                  const match = currentSrc.match(/poemaselectro\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/poemaselectro/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/poemaselectro/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('pongalecari') || currentSrc.includes('volverypongalecari')) {
-                  const numMatch = currentSrc.match(/\d+(?=\.webp)/);
-                  const num = numMatch ? numMatch[0] : '1';
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = `/images/pongalecariñoalmonte/volverypongalecariñoalmonte${num}.webp`;
-                  } else {
-                    target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/pongalecari%C3%B1oalmonte/volverypongalecari%C3%B1oalmonte${num}.webp`;
-                  }
-                } else if (currentSrc.includes('volver')) {
-                  const match = currentSrc.match(/volver\d*\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/${filename}`;
-                    }
-                  }
-                }
-              }}
-            />
-          </div>
-
-          {/* Sombra gradual inferior */}
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
+                  }}
+                />
+              </div>
+            );
+          })()}
 
           {/* Contador de diapositivas */}
           {images.length > 1 && (
@@ -511,7 +519,7 @@ const ExpoGlitchSlide: React.FC<ExpoGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -519,7 +527,7 @@ const ExpoGlitchSlide: React.FC<ExpoGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Siguiente"
               >
                 <ChevronRight className="w-4 h-4" />

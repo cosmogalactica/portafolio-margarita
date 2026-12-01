@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 export interface HeaderProps {
   onCtaClick?: () => void;
@@ -35,7 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'youtube', label: 'YOUTUBE', href: '#youtube' },
 ];
 
-export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }) => {
+export const Header: React.FC<HeaderProps> = ({ activeSection = '' }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -59,18 +59,6 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Bloqueo de scroll cuando el menú móvil está abierto
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isMobileMenuOpen]);
-
   // Capa de seguridad anti-copia local para el componente
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -78,18 +66,6 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
 
   const handleDragStart = (e: React.DragEvent) => {
     e.preventDefault();
-  };
-
-  const handleCtaAction = () => {
-    setIsMobileMenuOpen(false);
-    if (onCtaClick) {
-      onCtaClick();
-    } else {
-      const contactSection = document.getElementById('contacto') || document.getElementById('conversemos');
-      if (contactSection) {
-        contactSection.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
   };
 
   return (
@@ -174,13 +150,14 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
           </nav>
 
           {/* ZONA 3: TOGGLE DE NAVEGACIÓN MÓVIL */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-3 shrink-0 xl:hidden">
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú de navegación'}
               aria-expanded={isMobileMenuOpen}
-              className="xl:hidden p-2 rounded-md text-[#9E9EB2] hover:text-white hover:bg-[#191924] border border-[#242436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E024C3] cursor-pointer"
+              aria-controls="mobile-navigation-menu"
+              className="p-2 rounded-md text-[#9E9EB2] hover:text-white hover:bg-[#191924] border border-[#242436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E024C3] cursor-pointer transition-colors"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5 text-[#FF007F]" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -188,16 +165,21 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
         </div>
       </div>
 
-      {/* MENÚ MÓVIL / DRAWER RESPONSIVE COMPLETO */}
-      {isMobileMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú de navegación móvil"
-          className="fixed inset-x-0 top-[66px] bottom-0 bg-[#0D0D12]/98 backdrop-blur-2xl border-t border-[#242436] z-50 lg:hidden overflow-y-auto flex flex-col p-6 animate-in slide-in-from-top-4 duration-200"
-        >
-          {/* Encabezado del cajón móvil */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#20202F] mb-4">
+      {/* MENÚ MÓVIL EXPANDIBLE */}
+      <div
+        id="mobile-navigation-menu"
+        role="region"
+        aria-label="Menú de navegación móvil"
+        aria-hidden={!isMobileMenuOpen}
+        className={`xl:hidden w-full bg-[#0D0D12]/98 transition-all duration-300 ease-in-out ${
+          isMobileMenuOpen
+            ? 'max-h-[calc(100vh-4.25rem)] opacity-100 border-t border-[#242436] overflow-y-auto'
+            : 'max-h-0 opacity-0 border-t border-transparent overflow-hidden pointer-events-none'
+        }`}
+      >
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 flex flex-col">
+          {/* Encabezado del menú expandible */}
+          <div className="flex items-center justify-between pb-3.5 border-b border-[#20202F] mb-3.5">
             <span className="text-xs font-mono-code uppercase tracking-wider text-[#73738C]">
               Arquitectura de Navegación
             </span>
@@ -207,11 +189,16 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
           </div>
 
           {/* Enlaces organizados y accesibles */}
-          <div className="space-y-1.5 flex-1 font-thorne text-sm">
+          <nav
+            role="navigation"
+            aria-label="Navegación móvil"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-thorne text-sm"
+          >
             {NAV_ITEMS.map((item, index) => (
               <a
                 key={item.id}
                 href={item.href}
+                tabIndex={isMobileMenuOpen ? 0 : -1}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={`flex items-center justify-between px-3 py-2.5 rounded-md text-[#B6B6CB] hover:text-white hover:bg-[#171722] border border-transparent hover:border-[#262638] transition-all ${
                   activeSection === item.id ? 'text-[#FF007F] bg-[#FF007F]/10 border-[#FF007F]/30' : ''
@@ -223,31 +210,9 @@ export const Header: React.FC<HeaderProps> = ({ onCtaClick, activeSection = '' }
                 </span>
               </a>
             ))}
-          </div>
-
-          {/* CTA inferior en móvil */}
-          <div className="pt-5 mt-4 border-t border-[#20202F] flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCtaAction}
-              className="w-full py-3 px-4 font-mono-code text-xs font-bold text-white bg-gradient-to-r from-[#E024C3] to-[#FF007F] rounded-md neon-glow-magenta active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>INICIAR UN PROYECTO</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleCtaAction}
-              className="text-xs font-mono-code font-semibold tracking-wider text-[#FF007F] hover:text-white py-1 transition-colors uppercase hover:underline"
-            >
-              // CONVERSEMOS
-            </button>
-            <p className="text-center text-[10px] font-mono-code text-[#606075] mt-1">
-              Contenido protegido. Prohibida la reproducción o extracción no autorizada.
-            </p>
-          </div>
+          </nav>
         </div>
-      )}
+      </div>
     </header>
   );
 };

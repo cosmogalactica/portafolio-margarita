@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 export interface ConversatorioItem {
   id: string;
@@ -30,14 +31,14 @@ export interface ConversatorioItem {
 
 export const CONVERSATORIOS_DATA: ConversatorioItem[] = [
   {
-    id: 'conversatorio-pendiente-2026',
+    id: 'conversatorio-karaoke-literario-darpana-2026',
     year: '2026',
     badge: 'CONVERSATORIO',
-    badgeColor: '#00f0ff',
-    title: 'REGISTRO DISPONIBLE PRÓXIMAMENTE',
-    highlightKeyword: 'DISPONIBLE PRÓXIMAMENTE',
-    institution: 'Casa del Libro Total',
-    location: 'Bucaramanga, 2026',
+    badgeColor: '#FF007F',
+    title: 'DARPANA CONVERSA Y KARAOKE LITERARIO',
+    highlightKeyword: 'DARPANA',
+    institution: 'Fundación Mujer y Futuro',
+    location: 'Bucaramanga, Colombia 2026',
   },
   {
     id: 'conversatorio-lanzamiento-darpana-2026',
@@ -235,12 +236,24 @@ export const LANZAMIENTODARPANA_PROD_IMAGES: string[] = Array.from(
     `/images/lanzamientodarpanacasadellibrototal/lanzamientodarpanacasadellibrototal${i + 1}.webp`
 );
 
+export const KARAOKE_DARPANA_GITHUB_IMAGES: string[] = Array.from(
+  { length: 10 },
+  (_, i) =>
+    `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/conversaykaraokeliterariodarpanawebp/conversaykaraokeliterariodarpana${i + 1}.webp`
+);
+
+export const KARAOKE_DARPANA_PROD_IMAGES: string[] = Array.from(
+  { length: 10 },
+  (_, i) =>
+    `/images/conversaykaraokeliterariodarpanawebp/conversaykaraokeliterariodarpana${i + 1}.webp`
+);
+
 export const DARPANA_CONVERSATORIO_GITHUB_IMAGES = LANZAMIENTODARPANA_GITHUB_IMAGES;
 export const DARPANA_CONVERSATORIO_PROD_IMAGES = LANZAMIENTODARPANA_PROD_IMAGES;
 
 // Colecciones por defecto de registros fotográficos adaptadas a cada conversatorio
 const CONVERSATORIO_DEFAULT_IMAGES: Record<string, string[]> = {
-  'conversatorio-pendiente-2026': [],
+  'conversatorio-karaoke-literario-darpana-2026': KARAOKE_DARPANA_GITHUB_IMAGES,
   'conversatorio-lanzamiento-darpana-2026': LANZAMIENTODARPANA_GITHUB_IMAGES,
   'mas-alla-del-algoritmo-2024': WOLF_GITHUB_IMAGES,
   'musiforo-unal-2021': MUSIFORO_GITHUB_IMAGES,
@@ -273,10 +286,12 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
     !window.location.hostname.includes('localhost') && 
     !window.location.hostname.includes('127.0.0.1');
 
-  const images = useMemo<string[]>(() => {
+  const [failedImages, setFailedImages] = useState<string[]>([]);
+
+  const baseImages = useMemo<string[]>(() => {
     let defaultList = CONVERSATORIO_DEFAULT_IMAGES[conversatorioId] || GENERIC_CONVERSATORIOS_IMAGES;
-    if (conversatorioId === 'conversatorio-pendiente-2026') {
-      defaultList = [];
+    if (conversatorioId === 'conversatorio-karaoke-literario-darpana-2026') {
+      defaultList = isExternalProduction ? KARAOKE_DARPANA_PROD_IMAGES : KARAOKE_DARPANA_GITHUB_IMAGES;
     } else if (conversatorioId === 'conversatorio-lanzamiento-darpana-2026') {
       defaultList = isExternalProduction ? LANZAMIENTODARPANA_PROD_IMAGES : LANZAMIENTODARPANA_GITHUB_IMAGES;
     } else if (conversatorioId === 'mas-alla-del-algoritmo-2024') {
@@ -297,6 +312,11 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
     return defaultList;
   }, [conversatorioId, isExternalProduction]);
 
+  const images = useMemo<string[]>(
+    () => baseImages.filter((src) => !failedImages.includes(src)),
+    [baseImages, failedImages]
+  );
+
   // Limpiar cualquier residuo obsoleto en localStorage para reflejar cambios de código inmediatamente
   useEffect(() => {
     try {
@@ -307,6 +327,8 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
   }, [conversatorioId]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
+  const safeIndex = images.length > 0 ? currentIndex % images.length : 0;
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -323,15 +345,15 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
   // Detección de imágenes que deben ajustarse en el eje Y (object-contain) para no ser cortadas:
   // Específicamente imágenes 7, 15 y 21 de Lanzamiento Darpana (índices 6, 14 y 20)
   const isContainImage = useMemo(() => {
-    const currentUrl = images[currentIndex] || '';
+    const currentUrl = images[safeIndex] || '';
     return (
       currentUrl.includes('lanzamientodarpanacasadellibrototal7.') ||
       currentUrl.includes('lanzamientodarpanacasadellibrototal15.') ||
       currentUrl.includes('lanzamientodarpanacasadellibrototal21.') ||
       (conversatorioId === 'conversatorio-lanzamiento-darpana-2026' &&
-        (currentIndex === 6 || currentIndex === 14 || currentIndex === 20))
+        (safeIndex === 6 || safeIndex === 14 || safeIndex === 20))
     );
-  }, [images, currentIndex, conversatorioId]);
+  }, [images, safeIndex, conversatorioId]);
 
   return (
     <div
@@ -345,143 +367,160 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
       }
       className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] group/slide my-3.5 shadow-md select-none flex items-center justify-center"
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil sin halo */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {/* Imagen actual */}
       {images.length > 0 ? (
         <>
-          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[#07070B]">
-            {/* Fondo ambiental sutil para imágenes ajustadas en el eje Y */}
-            {isContainImage && (
-              <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+          {(() => {
+            const activeSrc = images[safeIndex];
+            const activeFitClass = getImageFitClass(fitModeMap[activeSrc], isContainImage);
+            return (
+              <div
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[#07070B]"
+              >
                 <img
-                  src={images[currentIndex]}
-                  alt=""
-                  className="w-full h-full object-cover blur-xl opacity-25 scale-125 pointer-events-none select-none"
+                  key={activeSrc}
+                  src={activeSrc}
+                  data-base-src={activeSrc}
+                  alt={`${conversatorioTitle} (${safeIndex + 1})`}
+                  className={`${activeFitClass} pointer-events-none select-none relative z-10`}
+                  loading="lazy"
                   draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
+                  }
+                  onLoad={(e) => {
+                    const mode = detectImageFitMode(e.currentTarget);
+                    setFitModeMap((prev) =>
+                      prev[activeSrc] === mode ? prev : { ...prev, [activeSrc]: mode }
+                    );
+                  }}
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    const currentSrc = target.src;
+                    const baseSrc = target.dataset.baseSrc || activeSrc;
+                    if (currentSrc.includes('conversaykaraokeliterariodarpana')) {
+                      if (!target.dataset.fallbackTried) {
+                        target.dataset.fallbackTried = '1';
+                        const match = currentSrc.match(/conversaykaraokeliterariodarpana\d+\.webp/);
+                        if (match) {
+                          const filename = match[0];
+                          if (currentSrc.includes('raw.githubusercontent.com')) {
+                            target.src = `/images/conversaykaraokeliterariodarpanawebp/${filename}`;
+                          } else {
+                            target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/conversaykaraokeliterariodarpanawebp/${filename}`;
+                          }
+                          return;
+                        }
+                      }
+                      if (baseSrc) {
+                        setFailedImages((prev) => (prev.includes(baseSrc) ? prev : [...prev, baseSrc]));
+                      }
+                      return;
+                    }
+                    if (currentSrc.includes('lanzamientodarpanacasadellibrototal')) {
+                      const match = currentSrc.match(/lanzamientodarpanacasadellibrototal\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/lanzamientodarpanacasadellibrototal/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/lanzamientodarpanacasadellibrototal/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('darpana')) {
+                      const match = currentSrc.match(/darpana\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/darpana/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/darpana/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('wolf')) {
+                      const match = currentSrc.match(/wolf\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/wolf/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/wolf/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('musiforo')) {
+                      const match = currentSrc.match(/musiforo\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/musiforo/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/musiforo/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('bibliolabs')) {
+                      const match = currentSrc.match(/bibliolabs\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/bibliolabs/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bibliolabs/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('untref')) {
+                      const match = currentSrc.match(/untref\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/untref/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/untref/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('audiografemas')) {
+                      const match = currentSrc.match(/audiografemas\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/audiografemas/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/audiografemas/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('hablemosdesynthes')) {
+                      const match = currentSrc.match(/hablemosdesynthes\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/hablemosdesynthes/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/hablemosdesynthes/${filename}`;
+                        }
+                      }
+                    } else if (currentSrc.includes('cafeyfotogramas')) {
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = '/images/cafeyfotogramas1.webp';
+                      } else {
+                        target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/cafeyfotogramas1.webp';
+                      }
+                    }
+                  }}
                 />
               </div>
-            )}
-            <img
-              src={images[currentIndex]}
-              alt={`${conversatorioTitle} (${currentIndex + 1})`}
-              className={`w-full h-full pointer-events-none select-none relative z-10 transition-transform duration-500 ${
-                isContainImage
-                  ? 'object-contain'
-                  : 'object-cover group-hover/slide:scale-105'
-              }`}
-              loading="lazy"
-              draggable={false}
-              onContextMenu={(e) => e.preventDefault()}
-              onDragStart={(e) => e.preventDefault()}
-              style={
-                {
-                  userSelect: 'none',
-                  WebkitUserDrag: 'none',
-                } as React.CSSProperties
-              }
-              onError={(e) => {
-                const target = e.currentTarget;
-                const currentSrc = target.src;
-                if (currentSrc.includes('lanzamientodarpanacasadellibrototal')) {
-                  const match = currentSrc.match(/lanzamientodarpanacasadellibrototal\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/lanzamientodarpanacasadellibrototal/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/lanzamientodarpanacasadellibrototal/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('darpana')) {
-                  const match = currentSrc.match(/darpana\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/darpana/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/darpana/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('wolf')) {
-                  const match = currentSrc.match(/wolf\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/wolf/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/wolf/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('musiforo')) {
-                  const match = currentSrc.match(/musiforo\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/musiforo/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/musiforo/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('bibliolabs')) {
-                  const match = currentSrc.match(/bibliolabs\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/bibliolabs/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bibliolabs/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('untref')) {
-                  const match = currentSrc.match(/untref\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/untref/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/untref/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('audiografemas')) {
-                  const match = currentSrc.match(/audiografemas\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/audiografemas/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/audiografemas/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('hablemosdesynthes')) {
-                  const match = currentSrc.match(/hablemosdesynthes\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/hablemosdesynthes/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/hablemosdesynthes/${filename}`;
-                    }
-                  }
-                } else if (currentSrc.includes('cafeyfotogramas')) {
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = '/images/cafeyfotogramas1.webp';
-                  } else {
-                    target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/cafeyfotogramas1.webp';
-                  }
-                }
-              }}
-            />
-          </div>
-
-          {/* Sombra gradual inferior */}
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
+            );
+          })()}
 
           {/* Contador de diapositivas */}
           {images.length > 1 && (
             <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/10 text-[11px] font-mono-code text-[#E0E0F0] pointer-events-none z-20">
-              {currentIndex + 1} / {images.length}
+              {safeIndex + 1} / {images.length}
             </div>
           )}
 
@@ -491,7 +530,7 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -499,7 +538,7 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Siguiente"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -516,7 +555,7 @@ const ConversatorioGlitchSlide: React.FC<ConversatorioGlitchSlideProps> = ({
                       setCurrentIndex(idx);
                     }}
                     className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                      idx === currentIndex
+                      idx === safeIndex
                         ? 'w-5 bg-[#FF007F]'
                         : 'w-1.5 bg-white/40 hover:bg-white'
                     }`}

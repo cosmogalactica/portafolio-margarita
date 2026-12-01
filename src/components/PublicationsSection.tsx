@@ -15,6 +15,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 import {
   DarpanaSlide,
   DarpanaVideoSlide,
@@ -164,11 +165,21 @@ export const MI_DIARIO_CINEFILO_PROD_IMAGES = [
   '/images/midiariocinefilo/midiariocinefilo4.webp',
 ];
 
+export const DARPANA_LIBRO_GITHUB_IMAGES = [
+  'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/darpanalibro/darpanalibro1.webp',
+  'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/darpanalibro/darpanalibro2.webp',
+];
+
+export const DARPANA_LIBRO_PROD_IMAGES = [
+  '/images/darpanalibro/darpanalibro1.webp',
+  '/images/darpanalibro/darpanalibro2.webp',
+];
+
 // Colecciones por defecto de registros visuales para cada una de las publicaciones
 const PUB_DEFAULT_IMAGES: Record<string, string[]> = {
-  'pub-darpana-2026': [],
-  'pub-darpana-slide-1': [],
-  'pub-darpana-slide-2': [],
+  'pub-darpana-2026': DARPANA_LIBRO_GITHUB_IMAGES,
+  'pub-darpana-slide-1': [DARPANA_LIBRO_GITHUB_IMAGES[0]],
+  'pub-darpana-slide-2': [DARPANA_LIBRO_GITHUB_IMAGES[1]],
   'pub-ovni-fancine-2023': [
     'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?q=80&w=900&auto=format&fit=crop',
     'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?q=80&w=900&auto=format&fit=crop',
@@ -321,26 +332,10 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
   fitMode,
   className,
 }) => {
-  const isContain =
-    fitMode === 'contain' ||
-    publicationId === 'pub-synthetizadores-sonidos-marcianos-2017' ||
-    publicationId === 'pub-bucaramanga-escribe-cuenta-2007';
+  const isContain = fitMode === 'contain';
 
   const [images] = useState<string[]>(() => {
-    if (
-      publicationId === 'pub-darpana-2026' ||
-      publicationId === 'pub-darpana-slide-1' ||
-      publicationId === 'pub-darpana-slide-2'
-    ) {
-      try {
-        localStorage.removeItem(`margarita_publication_slide_${publicationId}`);
-      } catch {
-        // ignore
-      }
-      return [];
-    }
-
-    // Si la publicación es Bucaramanga Escribe y Cuenta y se detecta despliegue en Hostinger / producción externa
+    // Si se detecta despliegue en Hostinger / producción externa
     const isExternalProduction =
       typeof window !== 'undefined' &&
       window.location.hostname !== 'localhost' &&
@@ -348,6 +343,33 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
       !window.location.hostname.includes('run.app') &&
       !window.location.hostname.includes('webcontainer') &&
       !window.location.hostname.includes('github.dev');
+
+    if (publicationId === 'pub-darpana-2026') {
+      try {
+        localStorage.removeItem(`margarita_publication_slide_${publicationId}`);
+      } catch {
+        // ignore
+      }
+      return isExternalProduction ? DARPANA_LIBRO_PROD_IMAGES : DARPANA_LIBRO_GITHUB_IMAGES;
+    }
+
+    if (publicationId === 'pub-darpana-slide-1') {
+      try {
+        localStorage.removeItem(`margarita_publication_slide_${publicationId}`);
+      } catch {
+        // ignore
+      }
+      return [isExternalProduction ? DARPANA_LIBRO_PROD_IMAGES[0] : DARPANA_LIBRO_GITHUB_IMAGES[0]];
+    }
+
+    if (publicationId === 'pub-darpana-slide-2') {
+      try {
+        localStorage.removeItem(`margarita_publication_slide_${publicationId}`);
+      } catch {
+        // ignore
+      }
+      return [isExternalProduction ? DARPANA_LIBRO_PROD_IMAGES[1] : DARPANA_LIBRO_GITHUB_IMAGES[1]];
+    }
 
     let defaultList = PUB_DEFAULT_IMAGES[publicationId] || GENERIC_PUB_IMAGES;
     if (publicationId === 'pub-diario-cinefilo-2022' && isExternalProduction) {
@@ -385,6 +407,7 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
   });
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -412,74 +435,96 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
         className ? className : 'aspect-[16/9] sm:aspect-[16/10] my-3.5'
       }`}
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil sin halo */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {/* Imagen actual */}
       {images.length > 0 ? (
         <>
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <img
-              src={images[currentIndex]}
-              alt={`${publicationTitle} (${currentIndex + 1})`}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover/slide:scale-105 pointer-events-none select-none protected-media"
-              loading="lazy"
-              draggable={false}
-              onContextMenu={(e) => e.preventDefault()}
-              onDragStart={(e) => e.preventDefault()}
-              style={
-                {
-                  userSelect: 'none',
-                  WebkitUserDrag: 'none',
-                } as React.CSSProperties
-              }
-              onError={(e) => {
-                const target = e.currentTarget;
-                const currentSrc = target.src;
-
-                // Fallback para Mi Diario Cinéfilo (intercambio automático GitHub Raw <-> Ruta relativa limpia)
-                if (currentSrc.includes('diariocinefilo') || currentSrc.includes('diairocinefilo')) {
-                  const match = currentSrc.match(/midiariocinefilo\d+\.webp/) || currentSrc.match(/midiairocinefilo\d+\.webp/);
-                  if (match) {
-                    const numMatch = match[0].match(/\d+/);
-                    const num = numMatch ? numMatch[0] : '1';
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/midiariocinefilo/midiariocinefilo${num}.webp`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/midiariocinefilo/midiairocinefilo${num}.webp`;
-                    }
+          {(() => {
+            const activeSrc = images[currentIndex];
+            const activeFitClass = getImageFitClass(fitModeMap[activeSrc], isContain);
+            return (
+              <div
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                className="w-full h-full flex items-center justify-center overflow-hidden"
+              >
+                <img
+                  src={activeSrc}
+                  alt={`${publicationTitle} (${currentIndex + 1})`}
+                  className={`${activeFitClass} pointer-events-none select-none protected-media`}
+                  loading="lazy"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
                   }
-                  return;
-                }
+                  onLoad={(e) => {
+                    const mode = detectImageFitMode(e.currentTarget);
+                    setFitModeMap((prev) =>
+                      prev[activeSrc] === mode ? prev : { ...prev, [activeSrc]: mode }
+                    );
+                  }}
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    const currentSrc = target.src;
 
-                // Fallback para Bmanga Escribe y Cuenta (intercambio automático GitHub Raw <-> Ruta relativa limpia)
-                if (currentSrc.includes('bmangaescribeycuenta')) {
-                  const match = currentSrc.match(/bmangaescribeycuenta\d+\.webp/);
-                  if (match) {
-                    const filename = match[0];
-                    if (currentSrc.includes('raw.githubusercontent.com')) {
-                      target.src = `/images/bmangaescribeycuenta/${filename}`;
-                    } else {
-                      target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bmangaescribeycuenta/${filename}`;
+                    // Fallback para DARPANA Libro (intercambio automático GitHub Raw <-> Ruta relativa limpia)
+                    if (currentSrc.includes('darpanalibro')) {
+                      const match = currentSrc.match(/darpanalibro\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/darpanalibro/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/darpanalibro/${filename}`;
+                        }
+                      }
+                      return;
                     }
-                  }
-                  return;
-                }
 
-                // Fallback para Hablemos de Synthes
-                if (currentSrc.includes('raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/hablemosdesynthes.webp')) {
-                  target.src = '/hablemosdesynthes.webp';
-                } else if (currentSrc.endsWith('/hablemosdesynthes.webp')) {
-                  target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/hablemosdesynthes.webp';
-                }
-              }}
-            />
-          </div>
+                    // Fallback para Mi Diario Cinéfilo (intercambio automático GitHub Raw <-> Ruta relativa limpia)
+                    if (currentSrc.includes('diariocinefilo') || currentSrc.includes('diairocinefilo')) {
+                      const match = currentSrc.match(/midiariocinefilo\d+\.webp/) || currentSrc.match(/midiairocinefilo\d+\.webp/);
+                      if (match) {
+                        const numMatch = match[0].match(/\d+/);
+                        const num = numMatch ? numMatch[0] : '1';
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/midiariocinefilo/midiariocinefilo${num}.webp`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/midiariocinefilo/midiairocinefilo${num}.webp`;
+                        }
+                      }
+                      return;
+                    }
 
-          {/* Sombra gradual inferior (solo para imágenes en modo cover) */}
-          {!isContain && (
-            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
-          )}
+                    // Fallback para Bmanga Escribe y Cuenta (intercambio automático GitHub Raw <-> Ruta relativa limpia)
+                    if (currentSrc.includes('bmangaescribeycuenta')) {
+                      const match = currentSrc.match(/bmangaescribeycuenta\d+\.webp/);
+                      if (match) {
+                        const filename = match[0];
+                        if (currentSrc.includes('raw.githubusercontent.com')) {
+                          target.src = `/images/bmangaescribeycuenta/${filename}`;
+                        } else {
+                          target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/bmangaescribeycuenta/${filename}`;
+                        }
+                      }
+                      return;
+                    }
+
+                    // Fallback para Hablemos de Synthes
+                    if (currentSrc.includes('raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/hablemosdesynthes.webp')) {
+                      target.src = '/hablemosdesynthes.webp';
+                    } else if (currentSrc.endsWith('/hablemosdesynthes.webp')) {
+                      target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/hablemosdesynthes.webp';
+                    }
+                  }}
+                />
+              </div>
+            );
+          })()}
 
           {/* Controles de navegación */}
           {images.length > 1 && (
@@ -487,7 +532,7 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -495,7 +540,7 @@ const PublicationGlitchSlide: React.FC<PublicationGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Siguiente"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -635,18 +680,17 @@ export const PublicationsSection: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* DOS SLIDES DE IMÁGENES VACÍOS PARA DARPANA (UNO DEBAJO DEL OTRO LLENANDO EL EJE Y) */}
+                    {/* DOS SLIDES DE IMÁGENES PARA DARPANA CON LAS MISMAS DIMENSIONES ESTÁNDAR DEL SITIO */}
                     {item.id === 'pub-darpana-2026' ? (
-                      <div className="mt-4 mb-2 w-full flex flex-col gap-4 flex-1 justify-between">
+                      <div className="w-full flex flex-col">
                         <PublicationGlitchSlide
                           publicationId="pub-darpana-slide-1"
-                          publicationTitle="DARPANA - Slide 1"
-                          className="w-full flex-1 min-h-[170px] sm:min-h-[200px]"
+                          publicationTitle="DARPANA - Imagen 1"
                         />
                         <PublicationGlitchSlide
                           publicationId="pub-darpana-slide-2"
-                          publicationTitle="DARPANA - Slide 2"
-                          className="w-full flex-1 min-h-[170px] sm:min-h-[200px]"
+                          publicationTitle="DARPANA - Imagen 2"
+                          fitMode="contain"
                         />
                       </div>
                     ) : item.videoUrl ? (
@@ -660,12 +704,6 @@ export const PublicationsSection: React.FC = () => {
                       <PublicationGlitchSlide
                         publicationId={item.id}
                         publicationTitle={item.title}
-                        fitMode={
-                          item.id === 'pub-synthetizadores-sonidos-marcianos-2017' ||
-                          item.id === 'pub-bucaramanga-escribe-cuenta-2007'
-                            ? 'contain'
-                            : 'cover'
-                        }
                       />
                     )}
                   </article>

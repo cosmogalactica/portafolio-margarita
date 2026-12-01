@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 // RUTA BASE GITHUB RAW PARA IMÁGENES DE ARTEFACTOS
 export const GITHUB_RAW_ARTEFACTOS_BASE_URL =
@@ -102,6 +103,8 @@ export const resolveArtefactoImageUrl = (urlOrFilename: string): string => {
 export const ArtefactosSection: React.FC = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState<number>(0);
   const [currentTallerIndex, setCurrentTallerIndex] = useState<number>(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
+  const [tallerFitModeMap, setTallerFitModeMap] = useState<Record<string, ImageFitMode>>({});
 
   const handleProtected = (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -206,55 +209,65 @@ export const ArtefactosSection: React.FC = () => {
                   }
                   className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-black border border-[#26263A] shadow-md select-none flex items-center justify-center group/slide"
                 >
-                  {/* Capa de textura CRT glitch sutil */}
-                  <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                   {/* Contador de imagen en la esquina superior derecha */}
                   <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm border border-white/10 text-[11px] font-mono-code text-[#E0E0F0] pointer-events-none z-20">
                     {currentImageIndex + 1} / {ARTEFACTOS_GITHUB_IMAGES.length}
                   </div>
 
-                  {/* Visualizador de imagen con ajuste completo sin recortes */}
-                  <div className="w-full h-full flex items-center justify-center overflow-hidden bg-black">
-                    <img
-                      key={currentImageIndex}
-                      src={resolveArtefactoImageUrl(currentImage)}
-                      alt={`Artefacto - Fotografía ${currentImageIndex + 1}`}
-                      draggable={false}
-                      onContextMenu={handleProtected}
-                      onDragStart={handleProtected}
-                      className="w-full h-full object-contain select-none pointer-events-none transition-transform duration-500 group-hover/slide:scale-102"
-                      style={
-                        {
-                          objectFit: 'contain',
-                          userSelect: 'none',
-                          WebkitUserDrag: 'none',
-                        } as React.CSSProperties
-                      }
-                      loading="lazy"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        const currentSrc = target.src;
-                        if (currentSrc.includes('artefactos')) {
-                          const match = currentSrc.match(/artefactos\d+\.webp/);
-                          if (match) {
-                            const filename = match[0];
-                            if (currentSrc.includes('raw.githubusercontent.com')) {
-                              target.src = `/images/artefactos/${filename}`;
-                            } else {
-                              target.src = `${GITHUB_RAW_ARTEFACTOS_BASE_URL}${filename}`;
-                            }
+                  {/* Visualizador de imagen: horizontales llenan el marco y verticales/cuadradas sin recorte */}
+                  {(() => {
+                    const resolvedArtefactoSrc = resolveArtefactoImageUrl(currentImage);
+                    const activeFitClass = getImageFitClass(fitModeMap[resolvedArtefactoSrc]);
+                    return (
+                      <div className="w-full h-full flex items-center justify-center overflow-hidden bg-black">
+                        <img
+                          key={currentImageIndex}
+                          src={resolvedArtefactoSrc}
+                          alt={`Artefacto - Fotografía ${currentImageIndex + 1}`}
+                          draggable={false}
+                          onContextMenu={handleProtected}
+                          onDragStart={handleProtected}
+                          className={`${activeFitClass} select-none pointer-events-none`}
+                          style={
+                            {
+                              userSelect: 'none',
+                              WebkitUserDrag: 'none',
+                            } as React.CSSProperties
                           }
-                        }
-                      }}
-                    />
-                  </div>
+                          loading="lazy"
+                          onLoad={(e) => {
+                            const mode = detectImageFitMode(e.currentTarget);
+                            setFitModeMap((prev) =>
+                              prev[resolvedArtefactoSrc] === mode
+                                ? prev
+                                : { ...prev, [resolvedArtefactoSrc]: mode }
+                            );
+                          }}
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            const currentSrc = target.src;
+                            if (currentSrc.includes('artefactos')) {
+                              const match = currentSrc.match(/artefactos\d+\.webp/);
+                              if (match) {
+                                const filename = match[0];
+                                if (currentSrc.includes('raw.githubusercontent.com')) {
+                                  target.src = `/images/artefactos/${filename}`;
+                                } else {
+                                  target.src = `${GITHUB_RAW_ARTEFACTOS_BASE_URL}${filename}`;
+                                }
+                              }
+                            }
+                          }}
+                        />
+                      </div>
+                    );
+                  })()}
 
                   {/* Flechas de navegación */}
                   <button
                     type="button"
                     onClick={prevImage}
-                    className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+                    className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
                     aria-label="Foto anterior"
                   >
                     <ChevronLeft className="w-5 h-5 transition-transform group-hover/btn:-translate-x-0.5" />
@@ -263,7 +276,7 @@ export const ArtefactosSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={nextImage}
-                    className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+                    className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
                     aria-label="Siguiente foto"
                   >
                     <ChevronRight className="w-5 h-5 transition-transform group-hover/btn:translate-x-0.5" />
@@ -342,65 +355,75 @@ export const ArtefactosSection: React.FC = () => {
                       }
                       className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-black border border-[#26263A] shadow-md select-none flex items-center justify-center group/slide"
                     >
-                      {/* Capa de textura CRT glitch sutil */}
-                      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                       {/* Contador de imagen en la esquina superior derecha */}
                       <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm border border-white/10 text-[11px] font-mono-code text-[#E0E0F0] pointer-events-none z-20">
                         {currentTallerIndex + 1} / {CASA_TALLER_GITHUB_IMAGES.length}
                       </div>
 
-                      {/* Visualizador de imagen con ajuste completo sin recortes y protección obligatoria */}
-                      <div
-                        onContextMenu={(e) => e.preventDefault()}
-                        onDragStart={(e) => e.preventDefault()}
-                        style={
-                          {
-                            userSelect: 'none',
-                            WebkitUserDrag: 'none',
-                          } as React.CSSProperties
-                        }
-                        className="w-full h-full flex items-center justify-center overflow-hidden bg-black select-none"
-                      >
-                        <img
-                          key={currentTallerIndex}
-                          src={resolveCasaTallerImageUrl(currentTallerImage)}
-                          alt={`Casa Taller - Fotografía ${currentTallerIndex + 1}`}
-                          draggable={false}
-                          onContextMenu={(e) => e.preventDefault()}
-                          onDragStart={(e) => e.preventDefault()}
-                          className="w-full h-full object-contain select-none pointer-events-none transition-transform duration-500 group-hover/slide:scale-102"
-                          style={
-                            {
-                              objectFit: 'contain',
-                              userSelect: 'none',
-                              WebkitUserDrag: 'none',
-                            } as React.CSSProperties
-                          }
-                          loading="lazy"
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            const currentSrc = target.src;
-                            if (currentSrc.includes('casataller')) {
-                              const match = currentSrc.match(/casataller\d+\.webp/);
-                              if (match) {
-                                const filename = match[0];
-                                if (currentSrc.includes('raw.githubusercontent.com')) {
-                                  target.src = `/images/casataller/${filename}`;
-                                } else {
-                                  target.src = `${GITHUB_RAW_CASATALLER_BASE_URL}${filename}`;
-                                }
-                              }
+                      {/* Visualizador de imagen: horizontales llenan el marco y verticales/cuadradas sin recorte */}
+                      {(() => {
+                        const resolvedTallerSrc = resolveCasaTallerImageUrl(currentTallerImage);
+                        const activeTallerFitClass = getImageFitClass(tallerFitModeMap[resolvedTallerSrc]);
+                        return (
+                          <div
+                            onContextMenu={(e) => e.preventDefault()}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={
+                              {
+                                userSelect: 'none',
+                                WebkitUserDrag: 'none',
+                              } as React.CSSProperties
                             }
-                          }}
-                        />
-                      </div>
+                            className="w-full h-full flex items-center justify-center overflow-hidden bg-black select-none"
+                          >
+                            <img
+                              key={currentTallerIndex}
+                              src={resolvedTallerSrc}
+                              alt={`Casa Taller - Fotografía ${currentTallerIndex + 1}`}
+                              draggable={false}
+                              onContextMenu={(e) => e.preventDefault()}
+                              onDragStart={(e) => e.preventDefault()}
+                              className={`${activeTallerFitClass} select-none pointer-events-none`}
+                              style={
+                                {
+                                  userSelect: 'none',
+                                  WebkitUserDrag: 'none',
+                                } as React.CSSProperties
+                              }
+                              loading="lazy"
+                              onLoad={(e) => {
+                                const mode = detectImageFitMode(e.currentTarget);
+                                setTallerFitModeMap((prev) =>
+                                  prev[resolvedTallerSrc] === mode
+                                    ? prev
+                                    : { ...prev, [resolvedTallerSrc]: mode }
+                                );
+                              }}
+                              onError={(e) => {
+                                const target = e.currentTarget;
+                                const currentSrc = target.src;
+                                if (currentSrc.includes('casataller')) {
+                                  const match = currentSrc.match(/casataller\d+\.webp/);
+                                  if (match) {
+                                    const filename = match[0];
+                                    if (currentSrc.includes('raw.githubusercontent.com')) {
+                                      target.src = `/images/casataller/${filename}`;
+                                    } else {
+                                      target.src = `${GITHUB_RAW_CASATALLER_BASE_URL}${filename}`;
+                                    }
+                                  }
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      })()}
 
                       {/* Flechas de navegación */}
                       <button
                         type="button"
                         onClick={prevTallerImage}
-                        className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+                        className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
                         aria-label="Foto anterior"
                       >
                         <ChevronLeft className="w-5 h-5 transition-transform group-hover/btn:-translate-x-0.5" />
@@ -409,7 +432,7 @@ export const ArtefactosSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={nextTallerImage}
-                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
                         aria-label="Siguiente foto"
                       >
                         <ChevronRight className="w-5 h-5 transition-transform group-hover/btn:translate-x-0.5" />

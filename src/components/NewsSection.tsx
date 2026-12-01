@@ -219,7 +219,7 @@ export const DarpanaSlide: React.FC<DarpanaSlideProps> = ({
       <button
         type="button"
         onClick={prevSlide}
-        className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+        className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
         aria-label="Video anterior"
       >
         <ChevronLeft className="w-5 h-5 transition-transform group-hover/btn:-translate-x-0.5" />
@@ -228,7 +228,7 @@ export const DarpanaSlide: React.FC<DarpanaSlideProps> = ({
       <button
         type="button"
         onClick={nextSlide}
-        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/75 hover:bg-[#00f0ff] hover:text-black text-white transition-all backdrop-blur-md cursor-pointer border border-white/20 shadow-lg z-20 group/btn"
+        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white transition-all backdrop-blur-md cursor-pointer border border-[#FF007F]/80 shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 group/btn"
         aria-label="Siguiente video"
       >
         <ChevronRight className="w-5 h-5 transition-transform group-hover/btn:translate-x-0.5" />
@@ -349,7 +349,7 @@ export const NewsSection: React.FC = () => {
             </article>
           </ScrollReveal>
 
-          {/* DIV 2: ESPACIO VACÍO (SUPERIOR CENTRO) */}
+          {/* DIV 2: PUBLICACIÓN DEL 19 DE NOVIEMBRE (SUPERIOR CENTRO) */}
           <ScrollReveal
             direction="up"
             distance="md"
@@ -359,19 +359,58 @@ export const NewsSection: React.FC = () => {
             <article
               onContextMenu={handleProtected}
               onDragStart={handleProtected}
-              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] shadow-[0_12px_40px_rgba(0,0,0,0.6)] flex flex-col justify-between overflow-hidden select-none relative"
+              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] hover:border-[#00f0ff]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] transition-all duration-300 flex flex-col justify-between overflow-hidden group select-none relative"
             >
+              {/* CONTENEDOR MULTIMEDIA: EXTENDIDO EN EJE Y PARA VISUALIZACIÓN COMPLETA */}
               <div className="relative w-full bg-[#07070B] overflow-hidden flex items-center justify-center p-3 sm:p-5">
                 <div
-                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl bg-[#0A0A12] border border-dashed border-[#252538] flex items-center justify-center select-none"
-                  aria-hidden="true"
-                />
+                  onContextMenu={handleProtected}
+                  onDragStart={handleProtected}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
+                  }
+                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] shadow-md select-none flex flex-col"
+                >
+                  {/* Barra superior de control del iframe con fecha oficial de Instagram */}
+                  <div className="relative z-20 flex items-center justify-between px-3.5 py-1.5 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#00f0ff] animate-pulse" />
+                      <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#00f0ff]">
+                        REGISTRO INSTAGRAM
+                      </span>
+                      <span className="text-[#3A3A54] text-xs">|</span>
+                      <span className="text-[11px] font-mono-code text-[#C0C0D8] font-semibold tracking-wider">
+                        19 NOVIEMBRE 2026
+                      </span>
+                    </div>
+
+                    <a
+                      href="https://www.instagram.com/p/Df7HSDcx-mb/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1 rounded hover:bg-white/10 text-[#A6A6C0] hover:text-[#00f0ff] transition-colors inline-flex items-center gap-1.5 text-xs font-mono-code"
+                      title="Abrir publicación completa en Instagram"
+                    >
+                      <span className="hidden sm:inline text-[11px]">VER EN INSTAGRAM</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {/* Publicación completa extendida al 100% en el eje Y */}
+                  <InstagramScaledEmbed
+                    url="https://www.instagram.com/p/Df7HSDcx-mb/embed/"
+                    title="Instagram - Publicación Completa"
+                  />
+                </div>
               </div>
               <div aria-hidden="true" />
             </article>
           </ScrollReveal>
 
-          {/* DIV 3: ESPACIO VACÍO (SUPERIOR DERECHA) */}
+          {/* DIV 3: PUBLICACIÓN DEL 10 DE NOVIEMBRE (SUPERIOR DERECHA) */}
           <ScrollReveal
             direction="up"
             distance="md"
@@ -381,19 +420,58 @@ export const NewsSection: React.FC = () => {
             <article
               onContextMenu={handleProtected}
               onDragStart={handleProtected}
-              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] shadow-[0_12px_40px_rgba(0,0,0,0.6)] flex flex-col justify-between overflow-hidden select-none relative"
+              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] hover:border-[#FF007F]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] transition-all duration-300 flex flex-col justify-between overflow-hidden group select-none relative"
             >
+              {/* CONTENEDOR MULTIMEDIA: EXTENDIDO EN EJE Y PARA VISUALIZACIÓN COMPLETA */}
               <div className="relative w-full bg-[#07070B] overflow-hidden flex items-center justify-center p-3 sm:p-5">
                 <div
-                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl bg-[#0A0A12] border border-dashed border-[#252538] flex items-center justify-center select-none"
-                  aria-hidden="true"
-                />
+                  onContextMenu={handleProtected}
+                  onDragStart={handleProtected}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
+                  }
+                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] shadow-md select-none flex flex-col"
+                >
+                  {/* Barra superior de control del iframe con fecha oficial de Instagram */}
+                  <div className="relative z-20 flex items-center justify-between px-3.5 py-1.5 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#FF007F] animate-pulse" />
+                      <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#FF007F]">
+                        REGISTRO INSTAGRAM
+                      </span>
+                      <span className="text-[#3A3A54] text-xs">|</span>
+                      <span className="text-[11px] font-mono-code text-[#C0C0D8] font-semibold tracking-wider">
+                        10 NOVIEMBRE 2026
+                      </span>
+                    </div>
+
+                    <a
+                      href="https://www.instagram.com/p/Dfktqf1vyGM/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1 rounded hover:bg-white/10 text-[#A6A6C0] hover:text-[#00f0ff] transition-colors inline-flex items-center gap-1.5 text-xs font-mono-code"
+                      title="Abrir publicación completa en Instagram"
+                    >
+                      <span className="hidden sm:inline text-[11px]">VER EN INSTAGRAM</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {/* Publicación completa extendida al 100% en el eje Y */}
+                  <InstagramScaledEmbed
+                    url="https://www.instagram.com/p/Dfktqf1vyGM/embed/"
+                    title="Instagram - Publicación Completa"
+                  />
+                </div>
               </div>
               <div aria-hidden="true" />
             </article>
           </ScrollReveal>
 
-          {/* DIV 4: ESPACIO VACÍO (INFERIOR IZQUIERDA) */}
+          {/* DIV 4: PUBLICACIÓN DE INSTAGRAM (INFERIOR IZQUIERDA) */}
           <ScrollReveal
             direction="up"
             distance="md"
@@ -403,13 +481,52 @@ export const NewsSection: React.FC = () => {
             <article
               onContextMenu={handleProtected}
               onDragStart={handleProtected}
-              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] shadow-[0_12px_40px_rgba(0,0,0,0.6)] flex flex-col justify-between overflow-hidden select-none relative"
+              className="w-full rounded-2xl bg-[#14141E] border border-[#252538] hover:border-[#00f0ff]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] transition-all duration-300 flex flex-col justify-between overflow-hidden group select-none relative"
             >
+              {/* CONTENEDOR MULTIMEDIA: EXTENDIDO EN EJE Y PARA VISUALIZACIÓN COMPLETA */}
               <div className="relative w-full bg-[#07070B] overflow-hidden flex items-center justify-center p-3 sm:p-5">
                 <div
-                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl bg-[#0A0A12] border border-dashed border-[#252538] flex items-center justify-center select-none"
-                  aria-hidden="true"
-                />
+                  onContextMenu={handleProtected}
+                  onDragStart={handleProtected}
+                  style={
+                    {
+                      userSelect: 'none',
+                      WebkitUserDrag: 'none',
+                    } as React.CSSProperties
+                  }
+                  className="relative w-full h-[580px] sm:h-[620px] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] shadow-md select-none flex flex-col"
+                >
+                  {/* Barra superior de control del iframe de Instagram */}
+                  <div className="relative z-20 flex items-center justify-between px-3.5 py-1.5 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#00f0ff] animate-pulse" />
+                      <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#00f0ff]">
+                        REGISTRO INSTAGRAM
+                      </span>
+                      <span className="text-[#3A3A54] text-xs">|</span>
+                      <span className="text-[11px] font-mono-code text-[#C0C0D8] font-semibold tracking-wider">
+                        3 NOVIEMBRE 2026
+                      </span>
+                    </div>
+
+                    <a
+                      href="https://www.instagram.com/p/DfSg8Czgu6c/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1 rounded hover:bg-white/10 text-[#A6A6C0] hover:text-[#00f0ff] transition-colors inline-flex items-center gap-1.5 text-xs font-mono-code"
+                      title="Abrir publicación completa en Instagram"
+                    >
+                      <span className="hidden sm:inline text-[11px]">VER EN INSTAGRAM</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {/* Publicación completa extendida al 100% en el eje Y */}
+                  <InstagramScaledEmbed
+                    url="https://www.instagram.com/p/DfSg8Czgu6c/embed/"
+                    title="Instagram - Publicación Completa"
+                  />
+                </div>
               </div>
               <div aria-hidden="true" />
             </article>
@@ -446,9 +563,6 @@ export const NewsSection: React.FC = () => {
                   }
                   className="relative w-full h-[580px] sm:h-[620px] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] shadow-md select-none flex flex-col"
                 >
-                  {/* Capa de textura CRT glitch sutil */}
-                  <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                   {/* Barra superior de control del iframe con fecha oficial de Instagram */}
                   <div className="relative z-20 flex items-center justify-between px-3.5 py-1.5 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none shrink-0">
                     <div className="flex items-center gap-2">
@@ -519,9 +633,6 @@ export const NewsSection: React.FC = () => {
                   }
                   className="relative w-full h-[580px] sm:h-[620px] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] shadow-md select-none flex flex-col"
                 >
-                  {/* Capa de textura CRT glitch sutil */}
-                  <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                   {/* Barra superior de control del iframe con fecha oficial de Instagram */}
                   <div className="relative z-20 flex items-center justify-between px-3.5 py-1.5 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none shrink-0">
                     <div className="flex items-center gap-2">

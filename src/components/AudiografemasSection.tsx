@@ -207,9 +207,6 @@ export const AudiografemasSection: React.FC = () => {
                 <div className="w-full rounded-2xl bg-[#14141E] border border-[#252538] hover:border-[#00f0ff]/50 shadow-[0_10px_35px_rgba(0,0,0,0.5)] transition-all duration-300 flex flex-col overflow-hidden group/card">
                   {/* REPRODUCTOR DE VIDEO O MINIATURA INTERACTIVA (CLICK TO PLAY) */}
                   <div className="relative w-full aspect-video bg-[#0A0A10] overflow-hidden">
-                    {/* Textura glitch retro */}
-                    <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                     {isPlaying ? (
                       <iframe
                         src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`}
@@ -237,10 +234,9 @@ export const AudiografemasSection: React.FC = () => {
                               WebkitUserDrag: 'none',
                             } as React.CSSProperties
                           }
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover/thumb:scale-105 opacity-85 group-hover/thumb:opacity-100 select-none pointer-events-none"
+                          className="w-full h-full object-cover select-none pointer-events-none"
                           loading="lazy"
                         />
-                        <div className="absolute inset-0 bg-black/40 group-hover/thumb:bg-black/20 transition-colors" />
 
                         {/* Botón Central de Play */}
                         <div className="absolute inset-0 flex items-center justify-center z-20">

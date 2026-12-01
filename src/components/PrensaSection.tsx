@@ -17,6 +17,7 @@ import {
   Check
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 export interface PrensaItem {
   id: string;
@@ -238,6 +239,7 @@ const PrensaGlitchSlide: React.FC<PrensaGlitchSlideProps> = ({ prensaId, prensaT
   }, [prensaId]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
   const [showAddModal, setShowAddModal] = useState(false);
   const [newUrl, setNewUrl] = useState('');
 
@@ -300,86 +302,88 @@ const PrensaGlitchSlide: React.FC<PrensaGlitchSlideProps> = ({ prensaId, prensaT
           : 'aspect-[16/9] sm:aspect-[16/10]'
       }`}
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {images.length > 0 ? (
         <>
-          <img
-            src={images[currentIndex]}
-            alt={`${prensaTitle} (${currentIndex + 1})`}
-            className={`w-full h-full transition-transform duration-500 pointer-events-none select-none ${
-              isVertical
-                ? 'object-contain group-hover/slide:scale-[1.02] p-1.5'
-                : 'object-cover group-hover/slide:scale-105'
-            }`}
-            loading="lazy"
-            draggable={false}
-            onContextMenu={(e) => e.preventDefault()}
-            onDragStart={(e) => e.preventDefault()}
-            style={
-              {
-                userSelect: 'none',
-                WebkitUserDrag: 'none',
-              } as React.CSSProperties
-            }
-            onError={(e) => {
-              const target = e.currentTarget;
-              const currentSrc = target.src;
-              if (currentSrc.includes('lacultural')) {
-                const match = currentSrc.match(/lacultural\d+\.webp/);
-                if (match) {
-                  const filename = match[0];
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = `/images/lacultural/${filename}`;
-                  } else {
-                    target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/lacultural/${filename}`;
+          {(() => {
+            const activeSrc = images[currentIndex];
+            const activeFitClass = getImageFitClass(fitModeMap[activeSrc], isVertical);
+            return (
+              <img
+                src={activeSrc}
+                alt={`${prensaTitle} (${currentIndex + 1})`}
+                className={`${activeFitClass} ${isVertical ? 'p-1.5' : ''} pointer-events-none select-none`}
+                loading="lazy"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                style={
+                  {
+                    userSelect: 'none',
+                    WebkitUserDrag: 'none',
+                  } as React.CSSProperties
+                }
+                onLoad={(e) => {
+                  const mode = detectImageFitMode(e.currentTarget);
+                  setFitModeMap((prev) =>
+                    prev[activeSrc] === mode ? prev : { ...prev, [activeSrc]: mode }
+                  );
+                }}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  const currentSrc = target.src;
+                  if (currentSrc.includes('lacultural')) {
+                    const match = currentSrc.match(/lacultural\d+\.webp/);
+                    if (match) {
+                      const filename = match[0];
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/lacultural/${filename}`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/lacultural/${filename}`;
+                      }
+                    }
+                  } else if (currentSrc.includes('telemedellin')) {
+                    const match = currentSrc.match(/telemedellin\d+\.webp/);
+                    if (match) {
+                      const filename = match[0];
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/telemedellin/${filename}`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/telemedellin/${filename}`;
+                      }
+                    }
+                  } else if (currentSrc.includes('laustereo')) {
+                    const match = currentSrc.match(/laustereo\d+\.webp/);
+                    if (match) {
+                      const filename = match[0];
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/laustereo/${filename}`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/laustereo/${filename}`;
+                      }
+                    }
+                  } else if (currentSrc.includes('adn.webp')) {
+                    if (currentSrc.includes('raw.githubusercontent.com')) {
+                      target.src = '/images/adn.webp';
+                    } else {
+                      target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/adn.webp';
+                    }
+                  } else if (currentSrc.includes('vanguardia.webp')) {
+                    if (currentSrc.includes('raw.githubusercontent.com')) {
+                      target.src = '/images/vanguardia.webp';
+                    } else {
+                      target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/vanguardia.webp';
+                    }
+                  } else if (currentSrc.includes('laartivista.jpg')) {
+                    if (currentSrc.includes('raw.githubusercontent.com')) {
+                      target.src = '/images/laartivista.jpg';
+                    } else {
+                      target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/laartivista.jpg';
+                    }
                   }
-                }
-              } else if (currentSrc.includes('telemedellin')) {
-                const match = currentSrc.match(/telemedellin\d+\.webp/);
-                if (match) {
-                  const filename = match[0];
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = `/images/telemedellin/${filename}`;
-                  } else {
-                    target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/telemedellin/${filename}`;
-                  }
-                }
-              } else if (currentSrc.includes('laustereo')) {
-                const match = currentSrc.match(/laustereo\d+\.webp/);
-                if (match) {
-                  const filename = match[0];
-                  if (currentSrc.includes('raw.githubusercontent.com')) {
-                    target.src = `/images/laustereo/${filename}`;
-                  } else {
-                    target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/laustereo/${filename}`;
-                  }
-                }
-              } else if (currentSrc.includes('adn.webp')) {
-                if (currentSrc.includes('raw.githubusercontent.com')) {
-                  target.src = '/images/adn.webp';
-                } else {
-                  target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/adn.webp';
-                }
-              } else if (currentSrc.includes('vanguardia.webp')) {
-                if (currentSrc.includes('raw.githubusercontent.com')) {
-                  target.src = '/images/vanguardia.webp';
-                } else {
-                  target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/vanguardia.webp';
-                }
-              } else if (currentSrc.includes('laartivista.jpg')) {
-                if (currentSrc.includes('raw.githubusercontent.com')) {
-                  target.src = '/images/laartivista.jpg';
-                } else {
-                  target.src = 'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/laartivista.jpg';
-                }
-              }
-            }}
-          />
-
-          {/* Sombra gradual inferior */}
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
+                }}
+              />
+            );
+          })()}
 
           {/* Botones de acción en la esquina superior */}
           <div className="absolute top-2 right-2 flex items-center gap-1.5 z-20 opacity-0 group-hover/slide:opacity-100 transition-opacity">
@@ -407,7 +411,7 @@ const PrensaGlitchSlide: React.FC<PrensaGlitchSlideProps> = ({ prensaId, prensaT
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] hover:text-white text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -415,7 +419,7 @@ const PrensaGlitchSlide: React.FC<PrensaGlitchSlideProps> = ({ prensaId, prensaT
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] hover:text-white text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Siguiente"
               >
                 <ChevronRight className="w-4 h-4" />

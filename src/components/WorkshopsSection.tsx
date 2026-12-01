@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 export interface WorkshopItem {
   id: string;
@@ -31,6 +32,26 @@ export interface WorkshopItem {
 }
 
 export const WORKSHOPS_DATA: WorkshopItem[] = [
+  {
+    id: 'circuito-darpana-2026',
+    year: '2026',
+    badge: 'LAB',
+    badgeColor: '#00f0ff',
+    title: 'CIRCUITO DARPANA - RITUAL DE LECTURA VIVA EN CUATRO TIEMPOS',
+    highlightKeyword: 'CIRCUITO DARPANA - RITUAL DE LECTURA VIVA EN CUATRO TIEMPOS',
+    institution: 'Café Libro, Biblioteca Pública Gabriel Turbay',
+    location: 'Bucaramanga, Colombia 2026',
+  },
+  {
+    id: 'cinegrafias-ovni-darpana-2026',
+    year: '2026',
+    badge: 'LAB',
+    badgeColor: '#FF007F',
+    title: 'CINEGRAFÍAS OVNI - LABORATORIO DE ESCRITURA EXPANDIDA (DARPANA)',
+    highlightKeyword: 'CINEGRAFÍAS OVNI - LABORATORIO DE ESCRITURA EXPANDIDA (DARPANA)',
+    institution: 'Biblioteca Pública Gabriel Turbay',
+    location: 'Bucaramanga, Colombia 2026',
+  },
   {
     id: 'codigo-creatividad-python-2023',
     year: '2023',
@@ -182,6 +203,30 @@ export const WORKSHOPS_DATA: WorkshopItem[] = [
     location: 'San Pablo Bolívar, Colombia 2014',
   },
 ];
+
+export const CIRCUITO_DARPANA_GITHUB_IMAGES: string[] = Array.from(
+  { length: 13 },
+  (_, i) =>
+    `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/circuitodarpana/circuitodarpana${i + 1}.webp`
+);
+
+export const CIRCUITO_DARPANA_PROD_IMAGES: string[] = Array.from(
+  { length: 13 },
+  (_, i) =>
+    `/images/circuitodarpana/circuitodarpana${i + 1}.webp`
+);
+
+export const TALLER_CINEGRAFIAS_OVNI_GITHUB_IMAGES: string[] = Array.from(
+  { length: 19 },
+  (_, i) =>
+    `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/tallercinegrafiasovni/tallerovnifancinedarpana${i + 1}.webp`
+);
+
+export const TALLER_CINEGRAFIAS_OVNI_PROD_IMAGES: string[] = Array.from(
+  { length: 19 },
+  (_, i) =>
+    `/images/tallercinegrafiasovni/tallerovnifancinedarpana${i + 1}.webp`
+);
 
 export const POESIAPP_COMFAMA_GITHUB_IMAGES = [
   'https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/poesiappcomfama/poesiappcomfama1.webp',
@@ -615,6 +660,8 @@ export const SAN_PABLO_BOLIVAR_PROD_IMAGES = [
 
 // Colecciones por defecto de registros fotográficos adaptadas a la temática de cada taller
 const WORKSHOP_DEFAULT_IMAGES: Record<string, string[]> = {
+  'circuito-darpana-2026': CIRCUITO_DARPANA_GITHUB_IMAGES,
+  'cinegrafias-ovni-darpana-2026': TALLER_CINEGRAFIAS_OVNI_GITHUB_IMAGES,
   'codigo-creatividad-python-2023': [
     'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=900&auto=format&fit=crop', // Código cibernético
     'https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=900&auto=format&fit=crop', // Terminal de programación
@@ -669,7 +716,7 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
   workshopTitle,
   fitMode,
 }) => {
-  const isContain = fitMode === 'contain' || workshopId === 'taller-poesiapp-2022';
+  const isContain = fitMode === 'contain';
 
   // Detección de despliegue en Hostinger / producción externa
   const isExternalProduction =
@@ -680,12 +727,18 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
     !window.location.hostname.includes('webcontainer') &&
     !window.location.hostname.includes('github.dev');
 
-  const images = useMemo<string[]>(() => {
+  const [failedImages, setFailedImages] = useState<string[]>([]);
+
+  const baseImages = useMemo<string[]>(() => {
     let defaultList =
       WORKSHOP_DEFAULT_IMAGES[workshopId] !== undefined
         ? WORKSHOP_DEFAULT_IMAGES[workshopId]
         : GENERIC_DEFAULT_IMAGES;
-    if (workshopId === 'taller-poesiapp-2022' && isExternalProduction) {
+    if (workshopId === 'circuito-darpana-2026' && isExternalProduction) {
+      defaultList = CIRCUITO_DARPANA_PROD_IMAGES;
+    } else if (workshopId === 'cinegrafias-ovni-darpana-2026' && isExternalProduction) {
+      defaultList = TALLER_CINEGRAFIAS_OVNI_PROD_IMAGES;
+    } else if (workshopId === 'taller-poesiapp-2022' && isExternalProduction) {
       defaultList = POESIAPP_COMFAMA_PROD_IMAGES;
     } else if (workshopId === 'lab-feria-sonorarteclab-uraba-2022' && isExternalProduction) {
       defaultList = FERIA_COMFAMA_URABA_PROD_IMAGES;
@@ -716,6 +769,11 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
     return defaultList;
   }, [workshopId, isExternalProduction]);
 
+  const images = useMemo<string[]>(
+    () => baseImages.filter((src) => !failedImages.includes(src)),
+    [baseImages, failedImages]
+  );
+
   // Limpiar cualquier residuo obsoleto en localStorage para reflejar cambios de código inmediatamente
   useEffect(() => {
     try {
@@ -726,6 +784,15 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
   }, [workshopId]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
+  const safeIndex = images.length > 0 ? currentIndex % images.length : 0;
+  const activeSrc = images[safeIndex] || '';
+  const activeFitClass =
+    workshopId === 'circuito-darpana-2026'
+      ? fitModeMap[activeSrc] === 'cover'
+        ? 'w-full h-full object-cover'
+        : 'max-w-full max-h-full object-contain'
+      : getImageFitClass(fitModeMap[activeSrc], isContain);
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -751,17 +818,20 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
       }
       className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] group/slide my-3.5 shadow-md select-none flex items-center justify-center"
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil sin halo */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {/* Imagen actual */}
       {images.length > 0 ? (
         <>
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
+          <div
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            className="w-full h-full flex items-center justify-center overflow-hidden"
+          >
             <img
-              src={images[currentIndex] || images[0]}
-              alt={`${workshopTitle} (${currentIndex + 1})`}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover/slide:scale-105 pointer-events-none select-none"
+              key={activeSrc}
+              src={activeSrc}
+              data-base-src={activeSrc}
+              alt={`${workshopTitle} (${safeIndex + 1})`}
+              className={`${activeFitClass} pointer-events-none select-none`}
               style={
                 {
                   userSelect: 'none',
@@ -772,9 +842,64 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
               draggable={false}
               onContextMenu={(e) => e.preventDefault()}
               onDragStart={(e) => e.preventDefault()}
+              onLoad={(e) => {
+                const imgEl = e.currentTarget;
+                const mode: ImageFitMode =
+                  workshopId === 'circuito-darpana-2026'
+                    ? imgEl.naturalWidth > imgEl.naturalHeight
+                      ? 'cover'
+                      : 'natural'
+                    : detectImageFitMode(imgEl);
+                setFitModeMap((prev) =>
+                  prev[activeSrc] === mode ? prev : { ...prev, [activeSrc]: mode }
+                );
+              }}
               onError={(e) => {
                 const target = e.currentTarget;
                 const currentSrc = target.src;
+                const baseSrc = target.dataset.baseSrc || activeSrc;
+
+                // Fallback para Circuito Darpana (GitHub Raw <-> Ruta relativa, o evitar imagen si no existe)
+                if (currentSrc.includes('circuitodarpana')) {
+                  if (!target.dataset.fallbackTried) {
+                    target.dataset.fallbackTried = '1';
+                    const match = currentSrc.match(/circuitodarpana\d+\.webp/);
+                    if (match) {
+                      const filename = match[0];
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/circuitodarpana/${filename}`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/circuitodarpana/${filename}`;
+                      }
+                      return;
+                    }
+                  }
+                  if (baseSrc) {
+                    setFailedImages((prev) => (prev.includes(baseSrc) ? prev : [...prev, baseSrc]));
+                  }
+                  return;
+                }
+
+                // Fallback para Cinegrafías OVNI (GitHub Raw <-> Ruta relativa, o evitar imagen si no existe)
+                if (currentSrc.includes('tallercinegrafiasovni') || currentSrc.includes('tallerovnifancinedarpana')) {
+                  if (!target.dataset.fallbackTried) {
+                    target.dataset.fallbackTried = '1';
+                    const match = currentSrc.match(/tallerovnifancinedarpana\d+\.webp/);
+                    if (match) {
+                      const filename = match[0];
+                      if (currentSrc.includes('raw.githubusercontent.com')) {
+                        target.src = `/images/tallercinegrafiasovni/${filename}`;
+                      } else {
+                        target.src = `https://raw.githubusercontent.com/cosmogalactica/portafolio-margarita/main/images/tallercinegrafiasovni/${filename}`;
+                      }
+                      return;
+                    }
+                  }
+                  if (baseSrc) {
+                    setFailedImages((prev) => (prev.includes(baseSrc) ? prev : [...prev, baseSrc]));
+                  }
+                  return;
+                }
 
                 // Fallback para Poesía App Comfama (intercambio automático GitHub Raw <-> Ruta relativa limpia)
                 if (currentSrc.includes('poesiappcomfam')) {
@@ -1004,15 +1129,10 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
             />
           </div>
 
-          {/* Sombra gradual inferior (solo para imágenes en modo cover) */}
-          {!isContain && (
-            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
-          )}
-
           {/* Contador de diapositivas para colecciones con más de una imagen */}
           {images.length > 1 && (
             <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/10 text-[11px] font-mono-code text-[#E0E0F0] pointer-events-none z-20">
-              {currentIndex + 1} / {images.length}
+              {safeIndex + 1} / {images.length}
             </div>
           )}
 
@@ -1022,7 +1142,7 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -1030,7 +1150,7 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                 aria-label="Siguiente"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -1047,7 +1167,7 @@ const WorkshopGlitchSlide: React.FC<WorkshopGlitchSlideProps> = ({
                       setCurrentIndex(idx);
                     }}
                     className={`h-1.5 rounded-full transition-all cursor-pointer shrink-0 ${
-                      idx === currentIndex
+                      idx === safeIndex
                         ? 'w-5 bg-[#FF007F]'
                         : 'w-1.5 bg-white/40 hover:bg-white'
                     }`}
@@ -1141,9 +1261,6 @@ const WorkshopDualIframeViewer: React.FC<WorkshopDualIframeViewerProps> = ({
       }
       className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] group/slide my-3.5 shadow-md select-none flex flex-col"
     >
-      {/* Capas de textura Glitch y escaneo CRT sutil */}
-      <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
       {/* Barra superior de control de los dos iframes */}
       <div className="relative z-20 flex items-center justify-between px-3 py-1 bg-[#10101A]/95 border-b border-[#252538] backdrop-blur-sm select-none">
         <div className="flex items-center gap-2">
@@ -1358,6 +1475,8 @@ export const WorkshopsSection: React.FC = () => {
                 {WORKSHOPS_DATA.map((item) => (
                   <article
                     key={item.id}
+                    onContextMenu={handleProtected}
+                    onDragStart={handleProtected}
                     className="flex flex-col justify-between pb-8 border-b border-[#202030] group"
                   >
                     <div>

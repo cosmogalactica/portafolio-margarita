@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 export interface ProfeImageItem {
   url: string;
@@ -92,6 +93,7 @@ export const ProfeSection: React.FC = () => {
   });
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
   const [isAutoPlay, setIsAutoPlay] = useState(true);
 
 
@@ -173,7 +175,7 @@ export const ProfeSection: React.FC = () => {
 
             {/* Contenedor de la Imagen con Relación de Aspecto unificada (16:9 / 16:10) */}
             <div
-              className="relative w-full aspect-[16/9] sm:aspect-[16/10] bg-[#0A0A10] overflow-hidden select-none"
+              className="relative w-full aspect-[16/9] sm:aspect-[16/10] bg-[#0A0A10] overflow-hidden select-none flex items-center justify-center"
               onContextMenu={handleProtected}
               onDragStart={handleProtected}
               style={{
@@ -181,9 +183,6 @@ export const ProfeSection: React.FC = () => {
                 WebkitUserDrag: 'none',
               } as React.CSSProperties}
             >
-              {/* Capa de textura CRT glitch sutil */}
-              <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
               <img
                 key={currentItem.url}
                 src={currentItem.url}
@@ -195,8 +194,14 @@ export const ProfeSection: React.FC = () => {
                   userSelect: 'none',
                   WebkitUserDrag: 'none',
                 } as React.CSSProperties}
-                className="w-full h-full object-cover select-none transition-transform duration-700 ease-out group-hover/slide:scale-105 pointer-events-auto [user-drag:none] [-webkit-user-drag:none]"
+                className={`${getImageFitClass(fitModeMap[currentItem.url])} select-none pointer-events-auto [user-drag:none] [-webkit-user-drag:none]`}
                 loading="lazy"
+                onLoad={(e) => {
+                  const mode = detectImageFitMode(e.currentTarget);
+                  setFitModeMap((prev) =>
+                    prev[currentItem.url] === mode ? prev : { ...prev, [currentItem.url]: mode }
+                  );
+                }}
                 onError={(e) => {
                   const target = e.currentTarget;
                   const currentSrc = target.src;
@@ -218,7 +223,7 @@ export const ProfeSection: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/75 hover:bg-[#00f0ff] text-white hover:text-black border border-white/20 hover:border-[#00f0ff] flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm shadow-[0_0_12px_rgba(255,0,127,0.45)]"
                 aria-label="Foto anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -227,7 +232,7 @@ export const ProfeSection: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/75 hover:bg-[#00f0ff] text-white hover:text-black border border-white/20 hover:border-[#00f0ff] flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm shadow-[0_0_12px_rgba(255,0,127,0.45)]"
                 aria-label="Foto siguiente"
               >
                 <ChevronRight className="w-4 h-4" />

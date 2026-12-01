@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { UniversesSkillsSection } from './UniversesSkillsSection';
 import { ScrollReveal } from './ScrollReveal';
+import { detectImageFitMode, getImageFitClass, ImageFitMode } from '../utils/imageFit';
 
 interface RecognitionItem {
   id: string;
@@ -168,6 +169,7 @@ export const RecognitionsMediaSection: React.FC = () => {
   }, []);
 
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const [fitModeMap, setFitModeMap] = useState<Record<string, ImageFitMode>>({});
 
   // Estados del modal de edición / ingreso de URL
   const [showInputModal, setShowInputModal] = useState<boolean>(false);
@@ -374,47 +376,55 @@ export const RecognitionsMediaSection: React.FC = () => {
                 }
                 className="relative w-full aspect-[16/9] sm:aspect-[16/10] rounded-xl overflow-hidden bg-[#0A0A12] border border-[#26263A] group/slide my-auto shadow-md select-none flex items-center justify-center"
               >
-                {/* Capas de textura Glitch y escaneo CRT sutil sin halo */}
-                <div className="absolute inset-0 glitch-texture-overlay z-10 pointer-events-none" />
-
                 {galleryImages.length > 0 ? (
                   <>
-                    <div className="w-full h-full flex items-center justify-center overflow-hidden">
-                      <img
-                        key={currentSlideIndex}
-                        src={resolveMarImageUrl(galleryImages[currentSlideIndex] || MAR_PROJECT_IMAGES[0])}
-                        alt={`Proyecto MAR - Registro visual ${currentSlideIndex + 1}`}
-                        onContextMenu={(e) => e.preventDefault()}
-                        onDragStart={(e) => e.preventDefault()}
-                        draggable={false}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover/slide:scale-105 pointer-events-none select-none"
-                        style={
-                          {
-                            userSelect: 'none',
-                            WebkitUserDrag: 'none',
-                          } as React.CSSProperties
-                        }
-                        loading="lazy"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          const currentSrc = target.src;
-                          if (currentSrc.includes('marard')) {
-                            const match = currentSrc.match(/marard\d+\.webp/);
-                            if (match) {
-                              const filename = match[0];
-                              if (currentSrc.includes('raw.githubusercontent.com')) {
-                                target.src = `/images/mar/${filename}`;
-                              } else {
-                                target.src = `${GITHUB_RAW_MAR_BASE_URL}${filename}`;
-                              }
+                    {(() => {
+                      const activeGallerySrc = resolveMarImageUrl(
+                        galleryImages[currentSlideIndex] || MAR_PROJECT_IMAGES[0]
+                      );
+                      const activeFitClass = getImageFitClass(fitModeMap[activeGallerySrc]);
+                      return (
+                        <div className="w-full h-full flex items-center justify-center overflow-hidden">
+                          <img
+                            key={currentSlideIndex}
+                            src={activeGallerySrc}
+                            alt={`Proyecto MAR - Registro visual ${currentSlideIndex + 1}`}
+                            onContextMenu={(e) => e.preventDefault()}
+                            onDragStart={(e) => e.preventDefault()}
+                            draggable={false}
+                            className={`${activeFitClass} pointer-events-none select-none`}
+                            style={
+                              {
+                                userSelect: 'none',
+                                WebkitUserDrag: 'none',
+                              } as React.CSSProperties
                             }
-                          }
-                        }}
-                      />
-                    </div>
-                    
-                    {/* Sombra gradual inferior (estilo estándar del resto del sitio) */}
-                    <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
+                            loading="lazy"
+                            onLoad={(e) => {
+                              const mode = detectImageFitMode(e.currentTarget);
+                              setFitModeMap((prev) =>
+                                prev[activeGallerySrc] === mode ? prev : { ...prev, [activeGallerySrc]: mode }
+                              );
+                            }}
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              const currentSrc = target.src;
+                              if (currentSrc.includes('marard')) {
+                                const match = currentSrc.match(/marard\d+\.webp/);
+                                if (match) {
+                                  const filename = match[0];
+                                  if (currentSrc.includes('raw.githubusercontent.com')) {
+                                    target.src = `/images/mar/${filename}`;
+                                  } else {
+                                    target.src = `${GITHUB_RAW_MAR_BASE_URL}${filename}`;
+                                  }
+                                }
+                              }
+                            }}
+                          />
+                        </div>
+                      );
+                    })()}
 
                     {/* Contador de diapositivas en la esquina superior derecha */}
                     {galleryImages.length > 1 && (
@@ -429,7 +439,7 @@ export const RecognitionsMediaSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={prevSlide}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                           aria-label="Imagen anterior"
                         >
                           <ChevronLeft className="w-4 h-4" />
@@ -437,7 +447,7 @@ export const RecognitionsMediaSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={nextSlide}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 hover:bg-[#FF007F] text-white transition-all backdrop-blur-sm cursor-pointer shadow-lg z-20 opacity-80 group-hover/slide:opacity-100"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-[#FF007F]/90 hover:bg-[#E024C3] text-white border border-[#FF007F]/80 transition-all backdrop-blur-sm cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.45)] z-20 opacity-90 group-hover/slide:opacity-100"
                           aria-label="Siguiente imagen"
                         >
                           <ChevronRight className="w-4 h-4" />
